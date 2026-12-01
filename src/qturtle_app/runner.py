@@ -245,6 +245,10 @@ _qturtle_t.Turtle.setY = _qturtle_t.Turtle.sety
                 # search path relative to runtime/python.exe); no TCL_LIBRARY needed.
         pythonpath = ";".join(filter(None, extra + [existing]))
         env.insert("PYTHONPATH", pythonpath)
+        # Do not prepend the temp script's directory to sys.path: stray *.py
+        # files in %TEMP% (e.g. an "inspect.py") would shadow stdlib modules.
+        # Python >= 3.11; ignored harmlessly by older versions.
+        env.insert("PYTHONSAFEPATH", "1")
         self._process.setProcessEnvironment(env)
 
         # Start process
