@@ -50,12 +50,43 @@ class SVG_Turtle_Output:
         self.size = params.get("size", (width, height))
         width, height = self.size
 
-        self.svg = SvgTurtle(width, height)
-
         bgcolor = params.get("bgcolor")
         if bgcolor is None:
             bgcolor = "white"
-        self.svg.getscreen().bgcolor(bgcolor)
+        self.bgcolor = bgcolor
+        self.svg = self._new_svg()
+
+    def _new_svg(self):
+        width, height = self.size
+        svg = SvgTurtle(width, height)
+        svg.getscreen().bgcolor(self.bgcolor)
+        return svg
+
+    def setFilename(self, filename):
+        """Speichert das bisherige SVG und beginnt ein neues, leeres SVG
+        unter dem neuen Dateinamen. Position, Richtung, Farben, Stiftbreite
+        und Stiftzustand werden uebernommen."""
+        old = self.svg
+        try:
+            old.save_as(self.filename)
+        except Exception:
+            pass
+
+        new = self._new_svg()
+        new.penup()
+        new.goto(old.pos())
+        new.setheading(old.heading())
+        new.pencolor(old.pencolor())
+        new.fillcolor(old.fillcolor())
+        try:
+            new.pensize(old.pensize())
+        except AttributeError:
+            pass
+        if old.isdown():
+            new.pendown()
+
+        self.svg = new
+        self.filename = os.path.join("svg", filename)
 
     def __del__(self):
         """Auto-save SVG when object is destroyed"""
@@ -142,6 +173,10 @@ class SVG_Turtle_Output:
 
     def speed(self, speed=None):
         return self.svg.speed(speed)
+
+    def lightspeed(self):
+        """Keine Animation – hier wird ohnehin nur das SVG-Endergebnis erzeugt."""
+        return self.svg.speed(0)
 
     def dot(self, size=None, *color):
         if size is None:
@@ -431,6 +466,7 @@ class SVGTurtle:
 
     def __init__(self, width=400, height=400, filename="output.svg", bgcolor="white"):
         self.filename = filename
+        self._lightspeed_atexit = False
         try:
             self.turtle = _BaseTurtle() if _TURTLE_AVAILABLE else None
         except Exception as e:
@@ -562,8 +598,49 @@ class SVGTurtle:
 
     def speed(self, speed=None):
         if self.turtle:
+            if speed is not None:
+                # Neuzeichnen wieder einschalten (falls lightspeed() es abgeschaltet hat)
+                try:
+                    screen = self.turtle.getscreen()
+                    if screen.tracer() == 0:
+                        screen.tracer(1)
+                        self.turtle.showturtle()
+                except Exception:
+                    pass
             return self.turtle.speed(speed)
         return self.svg_turtle.speed(speed)
+
+    def lightspeed(self):
+        """
+        Schaltet die Animation ab: speed(0) zeichnet ohne Verzoegerung,
+        die Turtle wird versteckt. Es wird nicht animiert gezeichnet,
+        sondern direkt das Endergebnis (im Turtle-Fenster und im SVG).
+        """
+        if self.turtle:
+            try:
+                self.turtle.speed(0)
+                self.turtle.hideturtle()
+                # speed(0) allein zeichnet weiterhin jede Linie einzeln neu.
+                # tracer(0) schaltet das Neuzeichnen komplett ab; das Bild
+                # wird erst mit update() (in save_svg bzw. beim Programmende) gezeigt.
+                screen = self.turtle.getscreen()
+                screen.tracer(0)
+                if not self._lightspeed_atexit:
+                    import atexit
+
+                    atexit.register(self._update_screen)
+                    self._lightspeed_atexit = True
+            except Exception:
+                pass
+        return self.svg_turtle.lightspeed()
+
+    def _update_screen(self):
+        """Zeichnet das Turtle-Fenster neu (noetig nach lightspeed/tracer(0))."""
+        if self.turtle:
+            try:
+                self.turtle.getscreen().update()
+            except Exception:
+                pass
 
     def dot(self, size=None, *color):
         if self.turtle:
@@ -898,7 +975,43 @@ class SVGTurtle:
 
     def save_svg(self):
         """Save the SVG file and display in current cell"""
+        self._update_screen()
         self.svg_turtle.save_svg()
+
+    def setFilename(self, filename):
+        """
+        Speichert das bisherige SVG und beginnt ein neues, leeres SVG-File
+        mit dem angegebenen Dateinamen. Die Turtle behaelt Position, Richtung,
+        Farben und Stift; das Turtle-Fenster wird ebenfalls geloescht.
+        """
+        self.filename = filename
+        self.svg_turtle.setFilename(filename)
+        if self.turtle:
+            try:
+                self.turtle.clear()  # loescht nur die Zeichnung, Zustand bleibt
+            except Exception:
+                pass
+
+    def sleep(self, seconds):
+        """
+        Zeigt den aktuellen Stand im Turtle-Fenster an (auch nach lightspeed())
+        und wartet die angegebene Anzahl Sekunden. Das Fenster bleibt dabei
+        bedienbar.
+        """
+        import time
+
+        self._update_screen()
+        end = time.monotonic() + seconds
+        while True:
+            rest = end - time.monotonic()
+            if rest <= 0:
+                break
+            if self.turtle:
+                try:
+                    self.turtle.getscreen().getcanvas().update()
+                except Exception:
+                    pass
+            time.sleep(min(0.02, rest))
 
     def createFilledCircle(self, x, y, color, radius, winkel=360, steps=50):
         """Create a filled circle centered at (x, y)"""

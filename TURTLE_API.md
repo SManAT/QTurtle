@@ -111,6 +111,7 @@ Die interne Funktion `_bezier` ist privat (führender Unterstrich) und steht im 
 | `isvisible` | `isvisible()` | Prüft, ob die Turtle sichtbar ist. | `bool` |
 | `filling` | `filling()` | Prüft, ob gerade eine Füllung aktiv ist (`begin_fill` ohne `end_fill`). | `bool` |
 | `speed` | `speed(speed=None)` | Setzt oder liefert die Zeichengeschwindigkeit (0 = am schnellsten, 1–10 = langsam bis schnell). | aktuelle Geschwindigkeit |
+| `lightspeed` | `lightspeed()` | Schaltet die Animation ab (`speed(0)`, `tracer(0)`, Turtle versteckt) – es wird nicht animiert gezeichnet, sondern direkt das Endergebnis im Turtle-Fenster und im SVG dargestellt. Ein späteres `speed(n)` schaltet die Animation wieder ein. | – |
 | `pen` | `pen(pen=None, **pendict)` | Setzt oder liefert alle Stifteigenschaften auf einmal als Dictionary. | Pen-Dict |
 | `undobufferentries` | `undobufferentries()` | Liefert die Anzahl der rückgängig machbaren Aktionen. | `int` |
 
@@ -199,6 +200,8 @@ Der Wertebereich der RGB-Zahlen hängt vom `colormode` ab: Standard ist `1.0`, d
 |---|---|---|---|
 | `SVGTurtle` | `SVGTurtle(width=400, height=400, filename="output.svg", bgcolor="white")` | Erzeugt eine Turtle, die gleichzeitig animiert zeichnet und ein SVG aufbaut; `bgcolor` setzt den Hintergrund in beiden, Standard ist Weiß. | – |
 | `save_svg` | `save_svg()` | Schreibt die SVG-Datei ins `svg/`-Verzeichnis. | – |
+| `setFilename` | `setFilename(filename)` | Speichert das bisherige SVG und beginnt ein neues, leeres SVG-File unter dem neuen Namen (im `svg/`-Verzeichnis). Position, Richtung, Farben und Stift bleiben erhalten; auch das Turtle-Fenster wird gelöscht. | – |
+| `sleep` | `sleep(seconds)` | Zeigt den aktuellen Stand im Turtle-Fenster an (auch nach `lightspeed()`) und wartet `seconds` Sekunden, z.B. vor `setFilename()`, damit man das Ergebnis sieht. | – |
 | `createFilledCircle` | `createFilledCircle(x, y, color, radius, winkel=360, steps=50)` | Zeichnet einen gefüllten Kreis bzw. Kreissektor mit Mittelpunkt `(x, y)`. | – |
 | `drawArc` | `drawArc(mx, my, radius, startangle, angle, steps=5)` | Zeichnet einen Kreisbogen um `(mx, my)` ab `startangle` über `angle` Grad. | – |
 | `getPosviaAngle` | `getPosviaAngle(radius, angle)` | Berechnet den Punkt auf einem Kreis mit `radius` beim Winkel `angle`. | `(int, int)` |
